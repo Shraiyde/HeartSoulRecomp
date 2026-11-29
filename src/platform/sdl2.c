@@ -520,7 +520,7 @@ static int RunHeadless(unsigned long frameCount)
 }
 
 // About 100 ms at 42048 Hz.
-#define AUDIO_QUEUE_TARGET 4200
+#define AUDIO_QUEUE_TARGET 8400
 
 static unsigned long sAudioUnderruns;
 
@@ -558,7 +558,7 @@ static void RefillAudioQueue(void)
 
     if (queued == 0)
         sAudioUnderruns++;
-    while (queued < AUDIO_QUEUE_TARGET && updates < 8)
+    while (queued < AUDIO_QUEUE_TARGET && updates < 16)
     {
         AudioUpdate();
         queued = SDL_GetQueuedAudioSize(1) / 8;
@@ -777,14 +777,7 @@ int main(int argc, char **argv)
                 accumulator -= fixedTimestep;
             }
 
-            // Each AudioUpdate mixes one GBA frame of sound (about 701 stereo
-            // float samples, 8 bytes each). Keep about 100 ms queued and refill
-            // it completely each pass, so a slow frame or a late vsync on a
-            // handheld does not empty the device buffer and leave a gap.
-            RefillAudioQueue();
-            ReportPerformance(SDL_GetPerformanceCounter());
-
-            if (videoScaleChanged)
+            // Audio is refilled once per render loop below.\n\n            if (videoScaleChanged)
             {
 #ifndef __ANDROID__
                 // On Android this shrinks the SurfaceView to the game aspect,
@@ -819,6 +812,7 @@ int main(int argc, char **argv)
         }
         if (!paused)
             RefillAudioQueue();
+        ReportPerformance(SDL_GetPerformanceCounter());
         SDL_RenderPresent(sdlRenderer);
     }
 
