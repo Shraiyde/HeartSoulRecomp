@@ -1157,18 +1157,23 @@ static u16 TouchKeysAt(int x, int y, bool dpadCaptured)
     u16 result = 0;
 
     BuildTouchLayout(&layout);
-    if (TouchRectContains(&layout.l, x, y))
-        result |= L_BUTTON;
-    if (TouchRectContains(&layout.r, x, y))
-        result |= R_BUTTON;
-    if (TouchRectContains(&layout.a, x, y))
-        result |= A_BUTTON;
-    if (TouchRectContains(&layout.b, x, y))
-        result |= B_BUTTON;
-    if (TouchRectContains(&layout.selectBtn, x, y))
-        result |= SELECT_BUTTON;
-    if (TouchRectContains(&layout.startBtn, x, y))
-        result |= START_BUTTON;
+    // A thumbstick finger remains dedicated to movement while dragging;
+    // it must not accidentally activate face/shoulder buttons on the way past.
+    if (!dpadCaptured)
+    {
+        if (TouchRectContains(&layout.l, x, y))
+            result |= L_BUTTON;
+        if (TouchRectContains(&layout.r, x, y))
+            result |= R_BUTTON;
+        if (TouchRectContains(&layout.a, x, y))
+            result |= A_BUTTON;
+        if (TouchRectContains(&layout.b, x, y))
+            result |= B_BUTTON;
+        if (TouchRectContains(&layout.selectBtn, x, y))
+            result |= SELECT_BUTTON;
+        if (TouchRectContains(&layout.startBtn, x, y))
+            result |= START_BUTTON;
+    }
     if (dpadCaptured)
     {
         int deadzone = layout.dpadReach / 6;
