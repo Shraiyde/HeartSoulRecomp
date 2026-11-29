@@ -777,7 +777,9 @@ int main(int argc, char **argv)
                 accumulator -= fixedTimestep;
             }
 
-            // Audio is refilled once per render loop below.\n\n            if (videoScaleChanged)
+            // Audio is refilled once per render loop below.
+
+            if (videoScaleChanged)
             {
 #ifndef __ANDROID__
                 // On Android this shrinks the SurfaceView to the game aspect,
