@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <time.h>
+#include <math.h>
 #include <stdlib.h>
 #ifndef _WIN32
 #include <unistd.h>
@@ -985,7 +986,7 @@ static bool sPadTriggerIn;
 
 // Android touchscreen controls. Positions are output pixels, the same space
 // the buttons are drawn in. A finger stays held until it lifts.
-typedef struct { SDL_FingerID id; int x, y; bool active; } TouchPoint;
+typedef struct { SDL_FingerID id; int x, y; bool active; bool dpadCaptured; } TouchPoint;
 static TouchPoint sTouchPoints[10];
 static u16 sTouchKeys;
 
@@ -1030,9 +1031,10 @@ static void PlaceTouchRows(TouchLayout *layout, int left, int top, int right, in
     layout->l = (SDL_Rect){ left + w * 4 / 100, top + (rowH - btnH) / 2, btnW, btnH };
     layout->r = (SDL_Rect){ right - w * 4 / 100 - btnW, top + (rowH - btnH) / 2, btnW, btnH };
 
-    reach = rowH * 40 / 100;
-    if (reach < 8)
-        reach = 8;
+    // A larger, circular thumbstick with a forgiving acquisition zone.
+    reach = rowH * 48 / 100;
+    if (reach < 12)
+        reach = 12;
     layout->dpadReach = reach;
     layout->dpadCx = left + w * 24 / 100;
     if (layout->dpadCx - reach < left)
@@ -1148,7 +1150,7 @@ static int TouchRectContains(const SDL_Rect *r, int x, int y)
     return x >= r->x && y >= r->y && x < r->x + r->w && y < r->y + r->h;
 }
 
-static u16 TouchKeysAt(int x, int y)
+static u16 TouchKeysAt(int x, int y, bool dpadCaptured)
 {
     TouchLayout layout;
     int dx, dy, ax, ay;
@@ -1167,22 +1169,19 @@ static u16 TouchKeysAt(int x, int y)
         result |= SELECT_BUTTON;
     if (TouchRectContains(&layout.startBtn, x, y))
         result |= START_BUTTON;
-    dx = x - layout.dpadCx;
-    dy = y - layout.dpadCy;
-    ax = dx < 0 ? -dx : dx;
-    ay = dy < 0 ? -dy : dy;
-    if (ax <= layout.dpadReach && ay <= layout.dpadReach)
+    if (dpadCaptured)
     {
-        int slop = layout.dpadReach / 5;
-
-        if (dx < -slop)
-            result |= DPAD_LEFT;
-        if (dx > slop)
-            result |= DPAD_RIGHT;
-        if (dy < -slop)
-            result |= DPAD_UP;
-        if (dy > slop)
-            result |= DPAD_DOWN;
+        int deadzone = layout.dpadReach / 6;
+        // Once captured, keep tracking this finger even when it slides well
+        // outside the visible base. Direction saturates at the stick's edge.
+        int limit = layout.dpadReach;
+        dx = x - layout.dpadCx;
+        dy = y - layout.dpadCy;
+        ax = dx < 0 ? -dx : dx;
+        ay = dy < 0 ? -dy : dy;
+        if (ax > deadzone) result |= dx < 0 ? DPAD_LEFT : DPAD_RIGHT;
+        if (ay > deadzone) result |= dy < 0 ? DPAD_UP : DPAD_DOWN;
+        (void)limit;
     }
     return result;
 }
@@ -1193,7 +1192,7 @@ static void RebuildTouchKeys(void)
     sTouchKeys = 0;
     for (i = 0; i < (int)(sizeof(sTouchPoints) / sizeof(sTouchPoints[0])); i++)
         if (sTouchPoints[i].active)
-            sTouchKeys |= TouchKeysAt(sTouchPoints[i].x, sTouchPoints[i].y);
+            sTouchKeys |= TouchKeysAt(sTouchPoints[i].x, sTouchPoints[i].y, sTouchPoints[i].dpadCaptured);
 }
 
 static void HandleTouchEvent(const SDL_TouchFingerEvent *finger, bool down)
@@ -1223,6 +1222,7 @@ static void HandleTouchEvent(const SDL_TouchFingerEvent *finger, bool down)
                 sTouchPoints[i].y = y;
             } else {
                 sTouchPoints[i].active = false;
+                sTouchPoints[i].dpadCaptured = false;
             }
             RebuildTouchKeys();
             return;
@@ -1234,6 +1234,17 @@ static void HandleTouchEvent(const SDL_TouchFingerEvent *finger, bool down)
         sTouchPoints[freeSlot].x = x;
         sTouchPoints[freeSlot].y = y;
         sTouchPoints[freeSlot].active = true;
+        {
+            TouchLayout layout;
+            int dx, dy;
+            BuildTouchLayout(&layout);
+            dx = x - layout.dpadCx;
+            dy = y - layout.dpadCy;
+            // The full thumbstick face plus a generous surrounding margin
+            // starts a stick gesture; after that, the finger is pointer-captured.
+            sTouchPoints[freeSlot].dpadCaptured =
+                    dx * dx + dy * dy <= (layout.dpadReach * 3 / 2) * (layout.dpadReach * 3 / 2);
+        }
         RebuildTouchKeys();
     }
 }
@@ -1293,19 +1304,61 @@ static void DrawTouchText(SDL_Renderer *renderer, const char *text, int centerX,
 
 static void DrawTouchControls(SDL_Renderer *renderer, const TouchLayout *layout)
 {
-    SDL_Rect bar;
-    int thick = layout->dpadReach / 2;
+    int y, x, radius = layout->dpadReach;
+    int knobX = layout->dpadCx, knobY = layout->dpadCy;
+    int knobRadius = radius * 42 / 100;
+    int i;
 
-    if (thick < 4)
-        thick = 4;
+    // Follow the captured finger visually, clamped to the rim of the base.
+    for (i = 0; i < (int)(sizeof(sTouchPoints) / sizeof(sTouchPoints[0])); i++)
+    {
+        if (sTouchPoints[i].active && sTouchPoints[i].dpadCaptured)
+        {
+            int dx = sTouchPoints[i].x - layout->dpadCx;
+            int dy = sTouchPoints[i].y - layout->dpadCy;
+            int max = radius * 55 / 100;
+            int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+            int span = ax > ay ? ax : ay;
+            if (span > max && span > 0) { dx = dx * max / span; dy = dy * max / span; }
+            knobX += dx;
+            knobY += dy;
+            break;
+        }
+    }
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(renderer, 18, 24, 36, 210);
-    bar = (SDL_Rect){ layout->dpadCx - layout->dpadReach, layout->dpadCy - thick / 2,
-                      layout->dpadReach * 2, thick };
-    SDL_RenderFillRect(renderer, &bar);
-    bar = (SDL_Rect){ layout->dpadCx - thick / 2, layout->dpadCy - layout->dpadReach,
-                      thick, layout->dpadReach * 2 };
-    SDL_RenderFillRect(renderer, &bar);
+    // Circular base and rim, with a large movable thumb cap.
+    for (y = -radius; y <= radius; y++)
+    {
+        int half = (int)sqrt((double)radius * radius - (double)y * y);
+        SDL_SetRenderDrawColor(renderer, 18, 24, 36, 150);
+        SDL_RenderDrawLine(renderer, layout->dpadCx - half, layout->dpadCy + y,
+                           layout->dpadCx + half, layout->dpadCy + y);
+    }
+    SDL_SetRenderDrawColor(renderer, 120, 138, 160, 230);
+    for (y = -radius; y <= radius; y += 2)
+    {
+        int outer = (int)sqrt((double)radius * radius - (double)y * y);
+        int innerR = radius * 88 / 100;
+        int inner = abs(y) <= innerR ? (int)sqrt((double)innerR * innerR - (double)y * y) : 0;
+        if (abs(y) <= innerR) {
+            SDL_RenderDrawLine(renderer, layout->dpadCx - outer, layout->dpadCy + y,
+                               layout->dpadCx - inner, layout->dpadCy + y);
+            SDL_RenderDrawLine(renderer, layout->dpadCx + inner, layout->dpadCy + y,
+                               layout->dpadCx + outer, layout->dpadCy + y);
+        }
+    }
+    SDL_SetRenderDrawColor(renderer, 68, 82, 104, 255);
+    for (y = -knobRadius; y <= knobRadius; y++) {
+        int half = (int)sqrt((double)knobRadius * knobRadius - (double)y * y);
+        SDL_RenderDrawLine(renderer, knobX - half, knobY + y, knobX + half, knobY + y);
+    }
+    SDL_SetRenderDrawColor(renderer, 170, 190, 212, 255);
+    for (y = -knobRadius * 3 / 4; y <= knobRadius * 3 / 4; y += 2) {
+        int innerR = knobRadius * 3 / 4;
+        int half = (int)sqrt((double)innerR * innerR - (double)y * y);
+        SDL_RenderDrawLine(renderer, knobX - half, knobY + y, knobX + half, knobY + y);
+    }
+    SDL_SetRenderDrawColor(renderer, 48, 56, 72, 230);
 
     SDL_SetRenderDrawColor(renderer, 48, 56, 72, 230);
     SDL_RenderFillRect(renderer, &layout->l);
