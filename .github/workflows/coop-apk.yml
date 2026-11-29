@@ -16,7 +16,7 @@ on:
       - recomp-phone-1
       - recomp-phone-2
       - recomp-phone-3
-      - recomp-phone-4
+      - recomp-phone-5
   workflow_dispatch:
 
 permissions:
@@ -117,17 +117,17 @@ jobs:
           test "$ok" = 1
           test -f android/app/build/outputs/apk/debug/app-debug.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk \
-            "$RUNNER_TEMP/HeartSoulRecomp-recomp-phone-4.apk"
-          ls -lh "$RUNNER_TEMP/HeartSoulRecomp-recomp-phone-4.apk"
+            "$RUNNER_TEMP/HeartSoulRecomp-recomp-phone-5.apk"
+          ls -lh "$RUNNER_TEMP/HeartSoulRecomp-recomp-phone-5.apk"
 
       - name: Publish phone co-op release
-        if: github.ref == 'refs/heads/coop/pkmultiplayer-hns-adapter' || github.ref == 'refs/tags/recomp-phone-4'
+        if: github.ref == 'refs/heads/coop/pkmultiplayer-hns-adapter' || github.ref == 'refs/tags/recomp-phone-5'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: recomp-phone-4
+          tag_name: recomp-phone-5
           target_commitish: ${{ github.sha }}
-          name: Heart & Soul phone co-op 4
-          files: ${{ runner.temp }}/HeartSoulRecomp-recomp-phone-4.apk
+          name: Heart & Soul phone co-op 5
+          files: ${{ runner.temp }}/HeartSoulRecomp-recomp-phone-5.apk
           body: |
             Phone-to-phone Heart & Soul co-op. HOST A GAME and JOIN A GAME use
             embedded ZeroTier. Hosts are listed at the Heart & Soul lobby directory.
