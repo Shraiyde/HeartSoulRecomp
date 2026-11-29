@@ -1,8 +1,7 @@
 name: Co-op APK
 
 # Compiles the native port, including the libzt archive. Branch pushes are
-# compile checks and do not upload an APK. The recomp-phone-3 tag publishes
-# the debug APK. The lobby URL is the default baked into the build.
+# compile checks and do not upload an APK. Branch pushes publish a numbered GitHub Release with the debug APK. The lobby URL is the default baked into the build.
 
 on:
   push:
@@ -16,7 +15,7 @@ on:
       - recomp-phone-1
       - recomp-phone-2
       - recomp-phone-3
-      - recomp-phone-5
+      - recomp-phone-6
   workflow_dispatch:
 
 permissions:
@@ -117,17 +116,17 @@ jobs:
           test "$ok" = 1
           test -f android/app/build/outputs/apk/debug/app-debug.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk \
-            "$RUNNER_TEMP/HeartSoulRecomp-recomp-phone-5.apk"
-          ls -lh "$RUNNER_TEMP/HeartSoulRecomp-recomp-phone-5.apk"
+            "$RUNNER_TEMP/HeartSoulRecomp-recomp-phone-6.apk"
+          ls -lh "$RUNNER_TEMP/HeartSoulRecomp-recomp-phone-6.apk"
 
       - name: Publish phone co-op release
-        if: github.ref == 'refs/heads/coop/pkmultiplayer-hns-adapter' || github.ref == 'refs/tags/recomp-phone-5'
+        if: github.ref == 'refs/heads/coop/pkmultiplayer-hns-adapter' || github.ref == 'refs/tags/recomp-phone-6'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: recomp-phone-5
+          tag_name: recomp-phone-6
           target_commitish: ${{ github.sha }}
-          name: Heart & Soul phone co-op 5
-          files: ${{ runner.temp }}/HeartSoulRecomp-recomp-phone-5.apk
+          name: Heart & Soul phone co-op 6
+          files: ${{ runner.temp }}/HeartSoulRecomp-recomp-phone-6.apk
           body: |
             Phone-to-phone Heart & Soul co-op. HOST A GAME and JOIN A GAME use
             embedded ZeroTier. Hosts are listed at the Heart & Soul lobby directory.
