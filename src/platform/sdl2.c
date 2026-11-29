@@ -698,8 +698,10 @@ int main(int argc, char **argv)
     vBlankSemaphore = SDL_CreateSemaphore(0);
 
     SDL_AudioSpec want;
+    SDL_AudioSpec have;
 
     SDL_memset(&want, 0, sizeof(want)); /* or SDL_zero(want) */
+    SDL_memset(&have, 0, sizeof(have));
     want.freq = 42048;
     want.format = AUDIO_F32;
     want.channels = 2;
@@ -709,12 +711,14 @@ int main(int argc, char **argv)
     cgb_audio_init(want.freq);
 
 
-    if (SDL_OpenAudio(&want, 0) < 0)
+    if (SDL_OpenAudio(&want, &have) < 0)
         SDL_Log("Failed to open audio: %s", SDL_GetError());
     else
     {
-        if (want.format != AUDIO_F32) /* we let this one thing change. */
-            SDL_Log("We didn't get Float32 audio format.");
+        SDL_Log("audio device: %d Hz, %d channels, %d-bit, %d samples",
+                have.freq, have.channels, SDL_AUDIO_BITSIZE(have.format), have.samples);
+        if (have.freq != want.freq || have.channels != want.channels || have.format != want.format)
+            SDL_Log("audio device did not accept the requested native mixer format");
         SDL_PauseAudio(0);
     }
 
