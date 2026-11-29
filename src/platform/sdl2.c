@@ -1174,14 +1174,12 @@ static u16 TouchKeysAt(int x, int y, bool dpadCaptured)
         int deadzone = layout.dpadReach / 6;
         // Once captured, keep tracking this finger even when it slides well
         // outside the visible base. Direction saturates at the stick's edge.
-        int limit = layout.dpadReach;
         dx = x - layout.dpadCx;
         dy = y - layout.dpadCy;
         ax = dx < 0 ? -dx : dx;
         ay = dy < 0 ? -dy : dy;
         if (ax > deadzone) result |= dx < 0 ? DPAD_LEFT : DPAD_RIGHT;
         if (ay > deadzone) result |= dy < 0 ? DPAD_UP : DPAD_DOWN;
-        (void)limit;
     }
     return result;
 }
