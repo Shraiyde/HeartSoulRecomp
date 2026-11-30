@@ -16,7 +16,6 @@ on:
       - recomp-phone-2
       - recomp-phone-3
       - recomp-phone-7
-      - recomp-phone-7
   workflow_dispatch:
 
 permissions:
@@ -132,7 +131,7 @@ jobs:
             Phone-to-phone Heart & Soul co-op. HOST A GAME and JOIN A GAME use
             embedded ZeroTier. Hosts are listed at the Heart & Soul lobby directory.
             JOIN PC HOST still joins the Windows World Host.
-            On-screen L, R, the D-pad, A, B, Select and Start sit below the
+            On-screen L, R, the captured thumbstick, A, B, Select and Start sit below the
             picture and set those GBA keys while held.
             Position snapshots now continue over TCP alongside UDP so the partner can still appear if UDP delivery stalls. This APK is the CI debug build.
           draft: false
