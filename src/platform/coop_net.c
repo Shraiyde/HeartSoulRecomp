@@ -719,6 +719,11 @@ static void SendUdpPosition(int fd, int sender, const struct sockaddr_in *peer)
     SendUdpMessage(fd, peer, sender, COOP_MSG_POSITION, raw, sizeof(raw), seq);
 }
 
+/* Keep a TCP position heartbeat even after UDP reports ready. A successful
+ * UDP handshake does not prove that every tunneled UDP position datagram is
+ * reaching the peer. The 32-byte snapshot is cheap; TCP guarantees that the
+ * remote overworld can still spawn and correct the partner. UDP remains the
+ * lower-latency path, and the shared sequence rejects reordered older copies. */
 static void FlushOutbound(int fd, int sender, uint32_t *seq, bool sendPositionTcp)
 {
     uint32_t position[COOP_POSITION_WORDS];
@@ -1422,14 +1427,14 @@ static void RunSession(int fd, int localRole, bool isHost)
                 int userMs = background ? 120000 : 20000;
                 setsockopt(fd, IPPROTO_TCP, TCP_USER_TIMEOUT, &userMs, sizeof(userMs));
 #endif
-                FlushOutbound(fd, localRole, &seq, sPcSession || !udpReady);
+                FlushOutbound(fd, localRole, &seq, true);
                 lastPos = now;
                 continue;
             }
         }
-        if (lastPos == 0 || now - lastPos >= 400)
+        if (lastPos == 0 || now - lastPos >= 100)
         {
-            FlushOutbound(fd, localRole, &seq, sPcSession || !udpReady);
+            FlushOutbound(fd, localRole, &seq, true);
             lastPos = now;
         }
         else
