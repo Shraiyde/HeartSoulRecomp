@@ -15,7 +15,8 @@ on:
       - recomp-phone-1
       - recomp-phone-2
       - recomp-phone-3
-      - recomp-phone-6
+      - recomp-phone-7
+      - recomp-phone-7
   workflow_dispatch:
 
 permissions:
@@ -116,24 +117,24 @@ jobs:
           test "$ok" = 1
           test -f android/app/build/outputs/apk/debug/app-debug.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk \
-            "$RUNNER_TEMP/HeartSoulRecomp-recomp-phone-6.apk"
-          ls -lh "$RUNNER_TEMP/HeartSoulRecomp-recomp-phone-6.apk"
+            "$RUNNER_TEMP/HeartSoulRecomp-recomp-phone-7.apk"
+          ls -lh "$RUNNER_TEMP/HeartSoulRecomp-recomp-phone-7.apk"
 
       - name: Publish phone co-op release
-        if: github.ref == 'refs/heads/coop/pkmultiplayer-hns-adapter' || github.ref == 'refs/tags/recomp-phone-6'
+        if: github.ref == 'refs/heads/coop/pkmultiplayer-hns-adapter' || github.ref == 'refs/tags/recomp-phone-7'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: recomp-phone-6
+          tag_name: recomp-phone-7
           target_commitish: ${{ github.sha }}
-          name: Heart & Soul phone co-op 6
-          files: ${{ runner.temp }}/HeartSoulRecomp-recomp-phone-6.apk
+          name: Heart & Soul phone co-op 7
+          files: ${{ runner.temp }}/HeartSoulRecomp-recomp-phone-7.apk
           body: |
             Phone-to-phone Heart & Soul co-op. HOST A GAME and JOIN A GAME use
             embedded ZeroTier. Hosts are listed at the Heart & Soul lobby directory.
             JOIN PC HOST still joins the Windows World Host.
             On-screen L, R, the D-pad, A, B, Select and Start sit below the
             picture and set those GBA keys while held.
-            This APK is the CI debug build.
+            Position snapshots now continue over TCP alongside UDP so the partner can still appear if UDP delivery stalls. This APK is the CI debug build.
           draft: false
           prerelease: false
           make_latest: false
