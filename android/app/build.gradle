@@ -67,7 +67,7 @@ android {
         def lobbyKey = hnsLobbyKey.replace('\\', '\\\\').replace('"', '\\"')
         buildConfigField 'String', 'LOBBY_URL', "\"${lobbyUrl}\""
         buildConfigField 'String', 'LOBBY_KEY', "\"${lobbyKey}\""
-        versionCode 6
+        versionCode 7
         versionName portVersionName
 
         ndk {
